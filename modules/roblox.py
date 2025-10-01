@@ -1,0 +1,68 @@
+import json
+import time
+import requests
+from pathlib import Path
+
+from database.db import RobloxGamesDB
+
+class RobloxGamesMonitor:
+    def __init__(self, json_file: str, user_agent: str = "RobloxMonitor/1.0"):
+        self.json_file = Path(json_file)
+        self.session = requests.Session()
+        self.session.headers.update({
+            "User-Agent": user_agent,
+            "Accept": "application/json"
+        })
+        self.db = RobloxGamesDB()
+
+    def load_games(self):
+        """Загружает список игр из JSON (только universeId и Name)."""
+        if not self.json_file.exists():
+            return []
+        with open(self.json_file, "r", encoding="utf-8") as f:
+            return json.load(f)
+
+    def get_online(self, universe_ids):
+        """Запрашивает текущий онлайн по списку universeIds."""
+        if not universe_ids:
+            return {}
+
+        url = "https://games.roblox.com/v1/games"
+        data = []
+        for univ_id in universe_ids:
+            params = {"universeIds": univ_id}
+            resp = self.session.get(url, params=params)
+            resp.raise_for_status()
+
+            data_1 = resp.json().get("data")
+            data.append(data_1)
+            print(f"Запрос на url: {resp.url}\nСтатус запроса: {resp.status_code}")
+            time.sleep(1)
+        return data
+
+    def monitor_online(self, interval: int = 60):
+        """Каждые interval секунд выводит в консоль онлайн игроков."""
+        print(f"[INFO] Мониторинг каждые {interval} сек.")
+        while True:
+            games = self.load_games()
+            if not games:
+                print("[WARN] Файл пустой.")
+                time.sleep(interval)
+                continue
+
+            universe_ids = [g["universeId"] for g in games]
+            online_data = self.get_online(universe_ids)
+
+            print(f"\n[INFO] {time.strftime('%Y-%m-%d %H:%M:%S')}")
+            for data in online_data:
+                for d in data:
+                    if int(d['playing']) > 0:
+                        self.db.upsert_game(universeId=int(d['id']), name=d['name'], player_online=int(d['playing']))
+                        print(f"Успешное добавление игры с ID: {d['id']}")
+
+            time.sleep(interval)
+
+
+if __name__ == "__main__":
+    monitor = RobloxGamesMonitor("games.json")
+    monitor.monitor_online(interval=60)
