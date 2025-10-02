@@ -67,9 +67,11 @@ class RobloxGamesMonitor:
                     d_online = self.db.get_online(d['id']) - d['playing']
                     if check_anomaly(d_online, 2, 1, d['playing']):
                         print(f"АНОМАЛИЯ! Отклонение на {d_online} в игре {d['name']} ID: {d['universeId']}")
-
+            user_command = input("Хотите продолжить мониторинг? [Да][Нет]")
+            if user_command.lower() == 'нет':
+                print("Завершаюсь")
+                break
             time.sleep(interval)
-
 
 if __name__ == "__main__":
     monitor = RobloxGamesMonitor("games.json")

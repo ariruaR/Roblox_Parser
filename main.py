@@ -4,11 +4,9 @@ import re
 import time
 import requests
 import uuid
-
+import asyncio
 from modules import roblox
-
-
-
+from modules.roblox import RobloxGamesMonitor
 
 
 class RobloxGamesParser:
@@ -49,7 +47,7 @@ class RobloxGamesParser:
         resp.raise_for_status()
         return resp.json()
 
-    def get_games_by_keyword(self, keyword: str, count: int = 20, start_index: int = 0):
+    async def get_games_by_keyword(self, keyword: str, count: int = 20, start_index: int = 0):
         search_data = self.search_games(keyword, count, start_index)
 
 
@@ -65,14 +63,15 @@ class RobloxGamesParser:
             print(f"Ошибка сохранения в файл: {e}")
             return False
     @staticmethod
-    def run(max_pages: int, parser):
+    async def run(max_pages: int, parser):
+        cyrillic_re = re.compile(r"[\u0400-\u04FF\u0500-\u052F\u2DE0-\u2DFF\uA640-\uA69F]")
         russian_game = []
         for page in range(max_pages):
             a = ord('а')
             for letter in [chr(i) for i in range(a, a + 32)]:
                 start_index = page * 20
                 print(start_index)
-                games = parser.get_games_by_keyword(letter, count=20, start_index=start_index)
+                games = await parser.get_games_by_keyword(letter, count=20, start_index=start_index)
                 # print(games)
 
                 for g in games:
@@ -90,25 +89,37 @@ class RobloxGamesParser:
         parser.save_json(russian_game, "game_name")
 
 
-if __name__ == "__main__":
+
+async def main():
     parser = RobloxGamesParser()
     monitor = roblox.RobloxGamesMonitor('game_name.json')
 
-    cyrillic_re = re.compile(r"[\u0400-\u04FF\u0500-\u052F\u2DE0-\u2DFF\uA640-\uA69F]")
+
 
     max_pages = 1
     while True:
         try:
-            command = input("Введите команду: \n[1] - Запустить парсер игр\n[2] - Запустить мониторинг онлайна\n[3] - Выйти из программы\n> ")
+            command = input(
+                "Введите команду: \n[1] - Запустить парсер игр\n[2] - Запустить мониторинг онлайна\n[3] - Выйти из программы\n> ")
             if command == "1":
                 max_pages = int(input("Введите кол-во страниц для парсинга, по умолчанию: 1, игр на странице: 20\n> "))
-                parser.run(max_pages=max_pages, parser=parser)
+                await parser.run(max_pages=max_pages, parser=parser)
             if command == "2":
                 monitor.monitor_online(interval=60)
             if command == "3":
                 print("Завершаюсь..")
                 break
+            if command == "admin":
+                password = input("Введите пароль админа: ")
+                if password == '1234':
+                    print("Успешно")
+                    universeId = int(input("Введите айди игры которой хотите посмотреть онлайн: "))
+                    rows = monitor.db.get_stats_last_24h(universeId)
+                    print(rows)
         except KeyboardInterrupt:
             print("Завершаюсь..")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 
 
