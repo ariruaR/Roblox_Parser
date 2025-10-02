@@ -7,7 +7,7 @@ import datetime
 
 class RobloxGamesDB:
     def __init__(self, db_url: str = "sqlite:///games.db"):
-        self.engine = create_engine(db_url, echo=False)
+        self.engine = create_engine(db_url, echo=False, expire_on_commit=False)
         Base.metadata.create_all(self.engine)
         self.Session = sessionmaker(bind=self.engine)
 
@@ -34,3 +34,9 @@ class RobloxGamesDB:
 
         session.commit()
         session.close()
+    def get_online(self, universeId: int) -> str | None:
+        with self.Session as session:
+            game = session.get(Game, universeId)
+            if game:
+                return game.player_online
+            return None

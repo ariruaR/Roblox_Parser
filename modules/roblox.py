@@ -5,6 +5,12 @@ from pathlib import Path
 
 from database.db import RobloxGamesDB
 
+
+def check_anomaly(d_online: int, N: int, o: int, half_online: int):
+    is_anomaly = d_online > (half_online + N * o)
+    return is_anomaly
+
+
 class RobloxGamesMonitor:
     def __init__(self, json_file: str, user_agent: str = "RobloxMonitor/1.0"):
         self.json_file = Path(json_file)
@@ -56,9 +62,11 @@ class RobloxGamesMonitor:
             print(f"\n[INFO] {time.strftime('%Y-%m-%d %H:%M:%S')}")
             for data in online_data:
                 for d in data:
-                    if int(d['playing']) > 0:
-                        self.db.upsert_game(universeId=int(d['id']), name=d['name'], player_online=int(d['playing']))
-                        print(f"Успешное добавление игры с ID: {d['id']}")
+                    self.db.upsert_game(universeId=int(d['id']), name=d['name'], player_online=int(d['playing']))
+                    print(f"Успешное добавление игры с ID: {d['id']}")
+                    d_online = self.db.get_online(d['id']) - d['playing']
+                    if check_anomaly(d_online, 2, 1, d['playing']):
+                        print(f"АНОМАЛИЯ! Отклонение на {d_online} в игре {d['name']} ID: {d['universeId']}")
 
             time.sleep(interval)
 

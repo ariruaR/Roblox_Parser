@@ -89,6 +89,7 @@ class RobloxGamesParser:
             time.sleep(1.0)
         parser.save_json(russian_game, "game_name")
 
+
 if __name__ == "__main__":
     parser = RobloxGamesParser()
     monitor = roblox.RobloxGamesMonitor('game_name.json')
@@ -100,6 +101,7 @@ if __name__ == "__main__":
         try:
             command = input("Введите команду: \n[1] - Запустить парсер игр\n[2] - Запустить мониторинг онлайна\n[3] - Выйти из программы\n> ")
             if command == "1":
+                max_pages = int(input("Введите кол-во страниц для парсинга, по умолчанию: 1, игр на странице: 20\n> "))
                 parser.run(max_pages=max_pages, parser=parser)
             if command == "2":
                 monitor.monitor_online(interval=60)
