@@ -3,7 +3,9 @@ import time
 import requests
 from pathlib import Path
 
-from database.db import RobloxGamesDB
+from aiogram.types import CallbackQuery
+
+from script.database.db import RobloxGamesDB
 
 
 def check_anomaly(d_online: int, N: int, o: int, half_online: int):
@@ -12,7 +14,7 @@ def check_anomaly(d_online: int, N: int, o: int, half_online: int):
 
 
 class RobloxGamesMonitor:
-    def __init__(self, json_file: str, user_agent: str = "RobloxMonitor/1.0"):
+    def __init__(self, json_file: str = 'game_name.json', user_agent: str = "RobloxMonitor/1.0"):
         self.json_file = Path(json_file)
         self.session = requests.Session()
         self.session.headers.update({
@@ -28,7 +30,7 @@ class RobloxGamesMonitor:
         with open(self.json_file, "r", encoding="utf-8") as f:
             return json.load(f)
 
-    def get_online(self, universe_ids):
+    async def get_online(self, universe_ids):
         """Запрашивает текущий онлайн по списку universeIds."""
         if not universe_ids:
             return {}
@@ -46,31 +48,27 @@ class RobloxGamesMonitor:
             time.sleep(1)
         return data
 
-    def monitor_online(self, interval: int = 60):
+    async def monitor_online(self, interval: int = 60, callback: CallbackQuery = None):
         """Каждые interval секунд выводит в консоль онлайн игроков."""
-        print(f"[INFO] Мониторинг каждые {interval} сек.")
+        await callback.message.answer(f"[INFO] Мониторинг каждые {interval} сек.")
         while True:
             games = self.load_games()
             if not games:
-                print("[WARN] Файл пустой.")
+                await callback.message.answer("[WARN] Файл пустой.")
                 time.sleep(interval)
                 continue
 
             universe_ids = [g["universeId"] for g in games]
-            online_data = self.get_online(universe_ids)
+            online_data = await self.get_online(universe_ids)
 
-            print(f"\n[INFO] {time.strftime('%Y-%m-%d %H:%M:%S')}")
+            await callback.message.answer(f"\n[INFO] {time.strftime('%Y-%m-%d %H:%M:%S')}")
             for data in online_data:
                 for d in data:
                     self.db.upsert_game(universeId=int(d['id']), name=d['name'], player_online=int(d['playing']))
                     print(f"Успешное добавление игры с ID: {d['id']}")
                     d_online = self.db.get_online(d['id']) - d['playing']
                     if check_anomaly(d_online, 2, 1, d['playing']):
-                        print(f"АНОМАЛИЯ! Отклонение на {d_online} в игре {d['name']} ID: {d['universeId']}")
-            user_command = input("Хотите продолжить мониторинг? [Да][Нет]")
-            if user_command.lower() == 'нет':
-                print("Завершаюсь")
-                break
+                        await callback.message.answer(f"АНОМАЛИЯ! Отклонение на {d_online} в игре {d['name']} ID: {d['universeId']}")
             time.sleep(interval)
 
 if __name__ == "__main__":

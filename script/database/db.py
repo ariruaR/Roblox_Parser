@@ -1,12 +1,11 @@
-from sqlalchemy import create_engine, Column, Integer, String, DateTime, select
-from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
-from database.models import Base, Game
+from script.database.models import Base, Game
 import datetime
 
 
 class RobloxGamesDB:
-    def __init__(self, db_url: str = "sqlite:///games.db"):
+    def __init__(self, db_url: str = "sqlite:////Users/ruslansagritdinov/PycharmProjects/PythonProject/games.db"):
         self.engine = create_engine(db_url, echo=False)
         Base.metadata.create_all(self.engine)
         self.Session = sessionmaker(bind=self.engine, expire_on_commit=False)
