@@ -51,7 +51,7 @@ class RobloxGamesParser:
 
     def save_json(self, data: str, file_name: str):
         try:
-            with open(f"{file_name}.json", "a", encoding="utf-8") as file:
+            with open(f"{file_name}.json", "w", encoding="utf-8") as file:
                     file.write(json.dumps([d for d in data], indent=2, ensure_ascii=False))
             return True
         except Exception as e:

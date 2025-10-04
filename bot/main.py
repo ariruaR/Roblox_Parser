@@ -55,7 +55,8 @@ async def start_online_monitor(callback: CallbackQuery):
     await monitoring.monitor_online(interval=60, callback=callback)
 
 @dp.callback_query(F.data == '')
-async def get_last24h_history(callback: CallbackQuery): ...
+async def get_last24h_history(callback: CallbackQuery):
+    await callback.message.answer()
 
 
 

@@ -56,7 +56,7 @@ class RobloxGamesMonitor:
             if not games:
                 await callback.message.answer("[WARN] Файл пустой.")
                 time.sleep(interval)
-                continue
+                break
 
             universe_ids = [g["universeId"] for g in games]
             online_data = await self.get_online(universe_ids)
@@ -68,7 +68,8 @@ class RobloxGamesMonitor:
                     print(f"Успешное добавление игры с ID: {d['id']}")
                     d_online = self.db.get_online(d['id']) - d['playing']
                     if check_anomaly(d_online, 2, 1, d['playing']):
-                        await callback.message.answer(f"АНОМАЛИЯ! Отклонение на {d_online} в игре {d['name']} ID: {d['universeId']}")
+                        await callback.message.answer(f"АНОМАЛИЯ! Отклонение на {d_online} в игре {d['name']} ID: {d['id']}")
+                        time.sleep(1)
             time.sleep(interval)
 
 if __name__ == "__main__":
