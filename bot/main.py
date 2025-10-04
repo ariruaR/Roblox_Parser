@@ -21,15 +21,14 @@ monitoring = RobloxGamesMonitor()
 # Включаем логирование
 logging.basicConfig(level=logging.INFO)
 
-# === Укажи сюда свой токен ===
-TOKEN = "6092605742:AAF4QZ97y_OAkLKJYRKxzlXutlqSOqo8O5U"
+#Укажи сюда свой токен
+TOKEN = ""
 
 # Создаем объекты
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
 
-# --- Хэндлер команды /start ---
 @dp.message(Command("start"))
 async def cmd_start(message: Message):
     await message.answer(f"Привет! {message.from_user.first_name}", reply_markup=start_kb)
